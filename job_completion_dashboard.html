@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Job Completion &amp; Rejection Dashboard</title>
-<link rel="icon" href="free-30-instagram-stories-icons46_122593.ico" type="image/ico">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -152,13 +151,71 @@ header p { margin: 0; color: #bdc8dd; font-size: 13px; }
 .hidden { display: none !important; }
 .filters {
   display: grid;
-  grid-template-columns: repeat(6, minmax(135px, 1fr));
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
   gap: 12px;
   background: var(--card);
   padding: 15px;
   border: 1px solid var(--line);
   border-radius: 14px;
+  margin-bottom: 12px;
+}
+.date-bar {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 15px;
   margin-bottom: 16px;
+}
+.date-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+.date-bar-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.date-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.date-chip {
+  border: 1px solid #dce2ec;
+  background: #f8faff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all .15s ease;
+}
+.date-chip:hover {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+.date-chip.active {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+.date-chip .cnt {
+  background: rgba(17, 28, 53, 0.08);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+.date-chip.active .cnt {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
 }
 label {
   display: block;
@@ -408,6 +465,14 @@ tfoot td {
         <select id="month"><option value="all">All months</option></select>
       </div>
       <div>
+        <label for="dateFrom">From Date</label>
+        <input id="dateFrom" type="date">
+      </div>
+      <div>
+        <label for="dateTo">To Date</label>
+        <input id="dateTo" type="date">
+      </div>
+      <div>
         <label for="person">Employee</label>
         <select id="person"><option value="all">All employees</option></select>
       </div>
@@ -419,6 +484,17 @@ tfoot td {
         <label for="category">Job Category</label>
         <select id="category"><option value="all">All categories</option></select>
       </div>
+    </div>
+
+    <div id="monthDateFilterBar" class="date-bar hidden">
+      <div class="date-bar-head">
+        <div>
+          <span class="date-bar-title" id="monthDateBarTitle">Dates in selected month</span>
+          <span class="small" id="monthDateBarHint" style="margin-left:8px">Click one or more dates to filter completions</span>
+        </div>
+        <button type="button" class="btn light sm hidden" id="clearDatesBtn">Clear Date Filter</button>
+      </div>
+      <div class="date-chips" id="monthDateChips"></div>
     </div>
 
     <div class="cards">
@@ -640,6 +716,7 @@ let empChartType = 'grouped';   // 'grouped' | 'stacked' | 'line'
 let empTableMode = 'matrix';    // 'matrix' | 'log'
 let empSummaryMode = 'ranking'; // 'ranking' | 'monthly'
 let statusQuickFilter = 'all';  // 'all' | 'COMPLETED' | 'REJECTED' | 'OTHER'
+let selectedDates = new Set();  // multi-select YYYY-MM-DD dates within selected month
 
 const PALETTE = [
   '#315efb', '#0f9d8a', '#e58b28', '#8b6bd6', '#dc3545',
@@ -821,23 +898,144 @@ function populateFilters() {
   const categories = unique(jobs.map(j => j.JobCategory));
   $('category').innerHTML = '<option value="all">All categories</option>' +
     categories.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+
+  selectedDates.clear();
+  $('dateFrom').value = '';
+  $('dateTo').value = '';
+  syncDateBounds();
 }
 
-function getFilteredJobs() {
+function syncDateBounds() {
+  const y = $('year').value;
+  const m = $('month').value;
+  const df = $('dateFrom');
+  const dt = $('dateTo');
+
+  if (y !== 'all' && m !== 'all') {
+    const lastDay = String(new Date(Number(y), Number(m), 0).getDate()).padStart(2, '0');
+    const minD = `${y}-${m}-01`;
+    const maxD = `${y}-${m}-${lastDay}`;
+    df.min = minD; df.max = maxD;
+    dt.min = minD; dt.max = maxD;
+  } else if (y !== 'all') {
+    const minD = `${y}-01-01`;
+    const maxD = `${y}-12-31`;
+    df.min = minD; df.max = maxD;
+    dt.min = minD; dt.max = maxD;
+  } else {
+    df.removeAttribute('min'); df.removeAttribute('max');
+    dt.removeAttribute('min'); dt.removeAttribute('max');
+  }
+}
+
+function getFilteredJobs(ignoreDateFilter = false) {
   const y = $('year').value;
   const m = $('month').value;
   const p = $('person').value;
   const cust = $('customer').value;
   const cat = $('category').value;
+  const df = $('dateFrom').value;
+  const dt = $('dateTo').value;
 
   return jobs.filter(j => {
     const d = effectiveDateOf(j);
     if (y !== 'all' && d.slice(0, 4) !== y) return false;
     if (m !== 'all' && d.slice(5, 7) !== m) return false;
+    if (!ignoreDateFilter) {
+      if (selectedDates.size > 0 && !selectedDates.has(d)) return false;
+      if (df && (!d || d < df)) return false;
+      if (dt && (!d || d > dt)) return false;
+    }
     if (cust !== 'all' && j.Customer !== cust) return false;
     if (cat !== 'all' && j.JobCategory !== cat) return false;
     if (!employeeMatches(j, p)) return false;
     return true;
+  });
+}
+
+function renderMonthDateChips() {
+  const m = $('month').value;
+  const y = $('year').value;
+  const df = $('dateFrom').value;
+  const dt = $('dateTo').value;
+  const bar = $('monthDateFilterBar');
+  const chipsEl = $('monthDateChips');
+  const clearBtn = $('clearDatesBtn');
+
+  if (m === 'all' && !df && !dt) {
+    bar.classList.add('hidden');
+    chipsEl.innerHTML = '';
+    clearBtn.classList.add('hidden');
+    return;
+  }
+
+  bar.classList.remove('hidden');
+  if (m === 'all') {
+    $('monthDateBarTitle').textContent = 'Active Date Range Filter';
+    $('monthDateBarHint').textContent = `${df || '...'} to ${dt || '...'}`;
+    clearBtn.classList.remove('hidden');
+    chipsEl.innerHTML = '';
+    return;
+  }
+  const monthName = months[Number(m) - 1] || m;
+  const yearLabel = y === 'all' ? '' : ` ${y}`;
+  $('monthDateBarTitle').textContent = `Dates in ${monthName}${yearLabel}`;
+
+  const baseData = getFilteredJobs(true);
+  const countsByDate = {};
+  baseData.forEach(j => {
+    if (!isCompleted(j)) return;
+    const d = completionDateOf(j);
+    if (!d) return;
+    countsByDate[d] = (countsByDate[d] || 0) + 1;
+  });
+  // Also include dates that only have non-completed jobs if any exist
+  baseData.forEach(j => {
+    const d = effectiveDateOf(j);
+    if (d && countsByDate[d] === undefined) countsByDate[d] = 0;
+  });
+
+  const availDates = Object.keys(countsByDate).sort();
+  const hasDateFilter = selectedDates.size > 0 || Boolean(df) || Boolean(dt);
+  clearBtn.classList.toggle('hidden', !hasDateFilter);
+
+  if (selectedDates.size > 0) {
+    $('monthDateBarHint').textContent = `${selectedDates.size} date${selectedDates.size === 1 ? '' : 's'} selected`;
+  } else if (df || dt) {
+    $('monthDateBarHint').textContent = `Range: ${df || '...'} to ${dt || '...'}`;
+  } else {
+    $('monthDateBarHint').textContent = 'Click one or more dates to filter completions';
+  }
+
+  if (!availDates.length) {
+    chipsEl.innerHTML = '<span class="small">No dated jobs in this month for the current filters.</span>';
+    return;
+  }
+
+  const allChip = `<button type="button" class="date-chip ${!hasDateFilter ? 'active' : ''}" data-date-pick="ALL">All Dates</button>`;
+  const dateBtns = availDates.map(d => {
+    const inRange = (df || dt) && (!df || d >= df) && (!dt || d <= dt);
+    const active = selectedDates.has(d) || inRange;
+    const label = `${monthName.slice(0, 3)} ${d.slice(8, 10)}${y === 'all' ? ' (' + d.slice(0, 4) + ')' : ''}`;
+    return `<button type="button" class="date-chip ${active ? 'active' : ''}" data-date-pick="${esc(d)}">${esc(label)} <span class="cnt">${countsByDate[d]}</span></button>`;
+  }).join('');
+
+  chipsEl.innerHTML = allChip + dateBtns;
+
+  chipsEl.querySelectorAll('[data-date-pick]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = btn.getAttribute('data-date-pick');
+      $('dateFrom').value = '';
+      $('dateTo').value = '';
+      if (val === 'ALL') {
+        selectedDates.clear();
+      } else if (selectedDates.has(val)) {
+        selectedDates.delete(val);
+      } else {
+        selectedDates.add(val);
+      }
+      render();
+    });
   });
 }
 
@@ -852,6 +1050,7 @@ function formatPeriodLabel(key, isDaily) {
 function render() {
   if (!jobs.length) return;
 
+  renderMonthDateChips();
   const data = getFilteredJobs();
   const completed = data.filter(j => isCompleted(j) && completionDateOf(j));
   const rejected = data.filter(isRejected);
@@ -1405,8 +1604,32 @@ async function handleFile(f) {
 }
 
 // Event wiring
-['view', 'year', 'month', 'person', 'customer', 'category'].forEach(id => {
+['view', 'person', 'customer', 'category'].forEach(id => {
   $(id).addEventListener('change', render);
+});
+
+['year', 'month'].forEach(id => {
+  $(id).addEventListener('change', () => {
+    selectedDates.clear();
+    $('dateFrom').value = '';
+    $('dateTo').value = '';
+    syncDateBounds();
+    render();
+  });
+});
+
+['dateFrom', 'dateTo'].forEach(id => {
+  $(id).addEventListener('change', () => {
+    selectedDates.clear();
+    render();
+  });
+});
+
+$('clearDatesBtn').addEventListener('click', () => {
+  selectedDates.clear();
+  $('dateFrom').value = '';
+  $('dateTo').value = '';
+  render();
 });
 $('search').addEventListener('input', () => renderRecordsTable(getFilteredJobs()));
 
@@ -1433,6 +1656,9 @@ dropZone.addEventListener('drop', e => {
 $('clearBtn').addEventListener('click', () => {
   jobs = [];
   loadedFileName = '';
+  selectedDates.clear();
+  $('dateFrom').value = '';
+  $('dateTo').value = '';
   setAppLoadedState(false);
 });
 
