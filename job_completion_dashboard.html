@@ -397,15 +397,104 @@ tfoot td {
 .clickable-row { cursor: pointer; }
 .wrap-cell { white-space: normal; min-width: 180px; max-width: 320px; }
 
+/* Collapsible Working Time, After 6 PM & SLA Section */
+.sla-launcher {
+  margin: 22px 0 14px;
+  background: linear-gradient(135deg, #f8faff 0%, #eef3ff 100%);
+  border: 1px solid #d5e0fa;
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.sla-config {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(120px, 1fr));
+  gap: 10px;
+  align-items: end;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.cards-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 14px 0;
+}
+.card.warn-card {
+  border-color: #f9d7a7;
+  background: linear-gradient(180deg, #fff 0%, #fffaf2 100%);
+}
+.card.warn-card .kpi-label { color: #9b5b09; }
+.card.warn-card .kpi { color: var(--orange); }
+.card.teal-card {
+  border-color: #b8ebe0;
+  background: linear-gradient(180deg, #fff 0%, #f5fcfa 100%);
+}
+.card.teal-card .kpi-label { color: #087b68; }
+.card.teal-card .kpi { color: var(--teal); }
+.pill.after6 { background: var(--orange-soft); color: #9b5b09; }
+.pill.working { background: var(--teal-soft); color: #087b68; }
+.pill.late { background: var(--red-soft); color: #b4232e; }
+.pill.ontime { background: var(--blue-soft); color: #294bd2; }
+.info-note {
+  margin-bottom: 12px;
+  padding: 9px 13px;
+  border-radius: 9px;
+  background: #fff8eb;
+  border: 1px solid #f6dfa8;
+  color: #7c4a08;
+  font-size: 12px;
+}
+.btn.excel {
+  background: #107c41;
+  color: #fff;
+}
+.pending-controls {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.sap-heading {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: #111c35;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  border-radius: 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 @media (max-width: 1100px) {
   .filters { grid-template-columns: repeat(3, 1fr); }
+  .sla-config { grid-template-columns: repeat(3, 1fr); }
+  .pending-controls { grid-template-columns: 1fr 1fr; }
   .cards { grid-template-columns: repeat(3, 1fr); }
+  .cards-4 { grid-template-columns: repeat(2, 1fr); }
   .grid2, .grid2-even { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .wrap { padding: 12px; }
-  .filters { grid-template-columns: 1fr 1fr; }
-  .cards { grid-template-columns: 1fr 1fr; }
+  .filters, .sla-config, .pending-controls { grid-template-columns: 1fr; }
+  .cards, .cards-4 { grid-template-columns: 1fr 1fr; }
   .kpi { font-size: 22px; }
   header { padding: 16px; }
   .upload-box { padding: 30px 18px; }
@@ -660,6 +749,309 @@ tfoot td {
       </section>
     </div>
 
+    <!-- Collapsible Working Time, After 6:00 PM & SLA Late Jobs Section (Hidden by Default) -->
+    <div class="sla-launcher" id="slaLauncher">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:16px">Working Time, After 6:00 PM &amp; SLA Late Jobs Analysis</h2>
+        <p class="small" style="margin:0">
+          Hidden by default. Click to reveal completions during office working time vs. after 6:00 PM on the same date, and SLA late jobs (48h Cost Sheet Creation / 24h other jobs).
+        </p>
+      </div>
+      <button type="button" class="btn" id="toggleSlaBtn" aria-expanded="false">Show Working Time &amp; SLA Details</button>
+    </div>
+
+    <div id="slaSectionBody" class="hidden">
+      <div class="sla-config">
+        <div>
+          <label for="cfgOfficeStart">Office Start Time</label>
+          <input id="cfgOfficeStart" type="time" value="08:00">
+        </div>
+        <div>
+          <label for="cfgOfficeEnd">After 6:00 PM Cutoff</label>
+          <input id="cfgOfficeEnd" type="time" value="18:00">
+        </div>
+        <div>
+          <label for="cfgWorkDays">Office Working Days</label>
+          <select id="cfgWorkDays">
+            <option value="mon-fri">Mon &ndash; Fri</option>
+            <option value="mon-sat">Mon &ndash; Sat</option>
+          </select>
+        </div>
+        <div>
+          <label for="cfgSlaCostSheet">Cost Sheet Creation SLA (Hrs)</label>
+          <input id="cfgSlaCostSheet" type="number" value="48" min="1" step="1">
+        </div>
+        <div>
+          <label for="cfgSlaOther">All Other Jobs SLA (Hrs)</label>
+          <input id="cfgSlaOther" type="number" value="24" min="1" step="1">
+        </div>
+        <div>
+          <button type="button" class="btn light" id="exportSlaBtn" style="width:100%;justify-content:center">Export SLA &amp; After-6PM CSV</button>
+        </div>
+      </div>
+
+      <div id="slaTimeMissingNote" class="info-note hidden"></div>
+
+      <div class="cards-4">
+        <div class="card teal-card">
+          <div class="kpi-label">Within Working Time</div>
+          <div class="kpi" id="kpiWorkingTime">0</div>
+          <div class="kpi-note" id="kpiWorkingTimeNote">Completed before 6:00 PM</div>
+        </div>
+        <div class="card warn-card">
+          <div class="kpi-label">Completed After 6:00 PM</div>
+          <div class="kpi" id="kpiAfter6Pm">0</div>
+          <div class="kpi-note" id="kpiAfter6PmNote">At or after 6:00 PM same date</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">SLA On-Time Jobs</div>
+          <div class="kpi" id="kpiSlaOnTime">0</div>
+          <div class="kpi-note" id="kpiSlaOnTimeNote">Within 48h / 24h working hrs</div>
+        </div>
+        <div class="card rejected-card">
+          <div class="kpi-label">Late Jobs (SLA Breached)</div>
+          <div class="kpi" id="kpiSlaLate">0</div>
+          <div class="kpi-note" id="kpiSlaLateNote">Exceeded 48h / 24h working hrs</div>
+        </div>
+      </div>
+
+      <!-- Working Time vs After 6:00 PM -->
+      <div class="sectionhead">
+        <h2>Same-Date Working Time vs. After 6:00 PM Completion</h2>
+        <span class="small" id="timingSectionNote"></span>
+      </div>
+      <div class="grid2-even">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Working time vs. after 6:00 PM chart</h2>
+            <div class="tabs">
+              <button type="button" class="tab-btn active" data-timing-mode="date">By Date</button>
+              <button type="button" class="tab-btn" data-timing-mode="employee">By Employee</button>
+            </div>
+          </div>
+          <div class="chartbox tall"><canvas id="timingChart"></canvas></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Date-wise working time vs. after 6:00 PM</h2>
+            <span class="small">Same-date completion breakdown</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th class="num">Total</th>
+                  <th class="num">Working Time</th>
+                  <th class="num">After 6:00 PM</th>
+                  <th class="num">Other / No Time</th>
+                  <th class="num">% After 6 PM</th>
+                  <th>Employees After 6:00 PM</th>
+                </tr>
+              </thead>
+              <tbody id="timingDateRows"></tbody>
+              <tfoot id="timingDateFoot"></tfoot>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- All Jobs Completed After 6:00 PM -->
+      <section class="panel" style="margin-bottom:14px">
+        <div class="panel-head">
+          <h2>All Jobs Completed After 6:00 PM</h2>
+          <span class="small" id="after6CountNote"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Job ID</th>
+                <th>Completion Date</th>
+                <th>Completion Time</th>
+                <th>Employee</th>
+                <th>Customer</th>
+                <th>Job Category</th>
+                <th>Job Sent Time</th>
+                <th class="num">Working Hrs</th>
+                <th>SLA Status</th>
+              </tr>
+            </thead>
+            <tbody id="after6Rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Late Jobs Section (JobSentTime -> CompletingDateTime) -->
+      <div class="sectionhead">
+        <h2>Late Jobs Analysis (SLA: Cost Sheet Creation 48h &middot; Other Jobs 24h)</h2>
+        <span class="small" id="lateSectionNote"></span>
+      </div>
+      <div class="grid2">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Late vs. on-time jobs chart (Sent &rarr; Completion)</h2>
+            <div class="tabs">
+              <button type="button" class="tab-btn active" data-late-mode="category">By Category</button>
+              <button type="button" class="tab-btn" data-late-mode="date">By Date</button>
+              <button type="button" class="tab-btn" data-late-mode="employee">By Employee</button>
+            </div>
+          </div>
+          <div class="chartbox tall"><canvas id="lateJobsChart"></canvas></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Late jobs summary by category</h2>
+            <span class="small">48h Cost Sheet Creation vs. 24h Others</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Job Category</th>
+                  <th class="num">SLA Limit</th>
+                  <th class="num">Total</th>
+                  <th class="num">On-Time</th>
+                  <th class="num">Late</th>
+                  <th class="num">Late %</th>
+                  <th class="num">Avg Hrs</th>
+                </tr>
+              </thead>
+              <tbody id="lateCatRows"></tbody>
+              <tfoot id="lateCatFoot"></tfoot>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <h2>Late Jobs List (Exceeded Office Working Hours SLA)</h2>
+          <span class="small" id="lateListCountNote"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Job ID</th>
+                <th>Job Category</th>
+                <th>Customer</th>
+                <th>Employee</th>
+                <th>Job Sent Time</th>
+                <th>Completion Time</th>
+                <th class="num">Working Hrs</th>
+                <th class="num">SLA Limit</th>
+                <th class="num">Overdue Hrs</th>
+                <th>Timing</th>
+              </tr>
+            </thead>
+            <tbody id="lateJobsRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Pending Jobs (Not Completed / Rejected / Cancelled) & Excel Export -->
+    <div class="sectionhead" id="pendingSectionHead">
+      <div>
+        <h2 style="margin:0 0 2px">Pending Jobs to Complete &amp; Excel Export</h2>
+        <span class="small" id="pendingStatusNote">All jobs excluding Completed, Rejected, and Cancelled</span>
+      </div>
+      <button type="button" class="btn excel" id="downloadPendingExcelBtn">&#11015; Download Pending Jobs Excel (.xlsx)</button>
+    </div>
+
+    <div class="pending-controls">
+      <div>
+        <label for="pendingJobType">Job Type (Category)</label>
+        <select id="pendingJobType"><option value="all">All Job Types</option></select>
+      </div>
+      <div>
+        <label for="pendingScope">Data Scope</label>
+        <select id="pendingScope">
+          <option value="all">All Pending Jobs in File</option>
+          <option value="filtered">Match Top Filters</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="small" id="pendingScopeInfo"></span>
+      </div>
+    </div>
+
+    <div class="cards-4">
+      <div class="card warn-card">
+        <div class="kpi-label">Jobs To Be Completed</div>
+        <div class="kpi" id="kpiPendingTotal">0</div>
+        <div class="kpi-note" id="kpiPendingStatuses">Pending / In Progress / Hold</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Job Sent Dates</div>
+        <div class="kpi" id="kpiPendingDates">0</div>
+        <div class="kpi-note">Unique sent dates with pending jobs</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Team Members Assigned</div>
+        <div class="kpi" id="kpiPendingMembers">0</div>
+        <div class="kpi-note">Unique assignees with open jobs</div>
+      </div>
+      <div class="card teal-card">
+        <div class="kpi-label">Pending Job Types</div>
+        <div class="kpi" id="kpiPendingTypes">0</div>
+        <div class="kpi-note">Distinct categories open</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Pending jobs by team member &amp; sent date</h2>
+          <span class="small" id="pendingChartNote"></span>
+        </div>
+        <div class="chartbox tall"><canvas id="pendingChart"></canvas></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Pending jobs summary matrix (Excel Preview)</h2>
+          <span class="small">Team Member &times; Job Sent Date + Total, SMF &amp; Tracker</span>
+        </div>
+        <div class="table-wrap">
+          <table id="pendingMatrixTable">
+            <thead id="pendingMatrixHead"></thead>
+            <tbody id="pendingMatrixBody"></tbody>
+            <tfoot id="pendingMatrixFoot"></tfoot>
+          </table>
+        </div>
+        <div class="sap-heading" id="sapJobsHeading">
+          <span>SAP JOBS</span>
+          <span class="small" style="color:#bdc8dd;font-weight:500" id="sapJobsSubnote">Included below the summary table in the downloaded Excel</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-bottom:18px">
+      <div class="panel-head">
+        <h2>Pending Job Records (Needed to be Completed)</h2>
+        <span class="small" id="pendingDetailCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Job ID</th>
+              <th>Job Sent Date</th>
+              <th>Status</th>
+              <th>Job Type</th>
+              <th>Customer</th>
+              <th>Style</th>
+              <th>Team Member (Assigned To)</th>
+              <th>Reason For Hold</th>
+              <th>Latest Remark</th>
+            </tr>
+          </thead>
+          <tbody id="pendingDetailRows"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- Row 5: Job Records -->
     <div class="sectionhead">
       <h2>Job Records</h2>
@@ -710,6 +1102,9 @@ let trendChart = null;
 let statusChart = null;
 let empDailyChart = null;
 let rejectedChart = null;
+let timingChart = null;
+let lateJobsChart = null;
+let pendingChart = null;
 
 let trendMode = 'stacked';      // 'stacked' | 'total'
 let empChartType = 'grouped';   // 'grouped' | 'stacked' | 'line'
@@ -717,6 +1112,9 @@ let empTableMode = 'matrix';    // 'matrix' | 'log'
 let empSummaryMode = 'ranking'; // 'ranking' | 'monthly'
 let statusQuickFilter = 'all';  // 'all' | 'COMPLETED' | 'REJECTED' | 'OTHER'
 let selectedDates = new Set();  // multi-select YYYY-MM-DD dates within selected month
+let slaSectionOpen = false;     // hidden by default until user clicks
+let timingChartMode = 'date';   // 'date' | 'employee'
+let lateChartMode = 'category'; // 'category' | 'date' | 'employee'
 
 const PALETTE = [
   '#315efb', '#0f9d8a', '#e58b28', '#8b6bd6', '#dc3545',
@@ -744,45 +1142,100 @@ function esc(s) {
   }[c]));
 }
 
-function normalizeDateValue(v) {
-  if (v === null || v === undefined || v === '') return '';
+function parseDateTimeValue(v) {
+  const empty = { date: '', time: '', ts: null, hasTime: false, minutesOfDay: null, display: '' };
+  if (v === null || v === undefined || v === '') return empty;
+
+  const makeResult = (y, m, d, hh = 0, mm = 0, ss = 0, hasTime = false) => {
+    const dt = new Date(y, m - 1, d, hh, mm, ss);
+    if (isNaN(dt)) return empty;
+    const date = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const time = hasTime ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : '';
+    return {
+      date,
+      time,
+      ts: dt.getTime(),
+      hasTime,
+      minutesOfDay: hasTime ? (hh * 60 + mm + ss / 60) : null,
+      display: hasTime ? `${date} ${time}` : date
+    };
+  };
+
   if (v instanceof Date && !isNaN(v)) {
-    const y = v.getFullYear();
-    const m = String(v.getMonth() + 1).padStart(2, '0');
-    const d = String(v.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    const hh = v.getHours(), mm = v.getMinutes(), ss = v.getSeconds();
+    return makeResult(v.getFullYear(), v.getMonth() + 1, v.getDate(), hh, mm, ss, hh !== 0 || mm !== 0 || ss !== 0);
   }
+
   if (typeof v === 'number' && isFinite(v)) {
     if (typeof XLSX !== 'undefined' && XLSX.SSF && XLSX.SSF.parse_date_code) {
       const dt = XLSX.SSF.parse_date_code(v);
       if (dt && dt.y && dt.m && dt.d) {
-        return `${dt.y}-${String(dt.m).padStart(2, '0')}-${String(dt.d).padStart(2, '0')}`;
+        const hh = dt.H || 0, mm = dt.M || 0, ss = Math.round(dt.S || 0);
+        const hasTime = Math.abs(v % 1) > 1e-6 || hh !== 0 || mm !== 0 || ss !== 0;
+        return makeResult(dt.y, dt.m, dt.d, hh, mm, ss, hasTime);
       }
     }
     const epoch = new Date(Math.round((v - 25569) * 86400 * 1000));
     if (!isNaN(epoch)) {
-      return `${epoch.getUTCFullYear()}-${String(epoch.getUTCMonth() + 1).padStart(2, '0')}-${String(epoch.getUTCDate()).padStart(2, '0')}`;
+      const hh = epoch.getUTCHours(), mm = epoch.getUTCMinutes(), ss = epoch.getUTCSeconds();
+      const hasTime = Math.abs(v % 1) > 1e-6 || hh !== 0 || mm !== 0 || ss !== 0;
+      return makeResult(epoch.getUTCFullYear(), epoch.getUTCMonth() + 1, epoch.getUTCDate(), hh, mm, ss, hasTime);
     }
   }
+
   const s = clean(v);
-  if (!s) return '';
-  let m = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-  if (m) {
-    return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+  if (!s) return empty;
+
+  const applyAmPm = (hh, ampm) => {
+    if (!ampm) return hh;
+    const up = ampm.toUpperCase();
+    if (up === 'PM' && hh < 12) return hh + 12;
+    if (up === 'AM' && hh === 12) return 0;
+    return hh;
+  };
+
+  // ISO with explicit Z or timezone offset
+  if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+    const d = new Date(s);
+    if (!isNaN(d)) {
+      const hh = d.getHours(), mm = d.getMinutes(), ss = d.getSeconds();
+      return makeResult(d.getFullYear(), d.getMonth() + 1, d.getDate(), hh, mm, ss, true);
+    }
   }
-  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+
+  // YYYY-MM-DD or YYYY/MM/DD with optional time
+  let m = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
   if (m) {
-    const a = Number(m[1]), b = Number(m[2]), yr = m[3];
-    // Handle DD/MM/YYYY vs MM/DD/YYYY cleanly
+    const hasTime = m[4] !== undefined;
+    const hh = hasTime ? applyAmPm(Number(m[4]), m[7]) : 0;
+    const mm = hasTime ? Number(m[5]) : 0;
+    const ss = hasTime && m[6] !== undefined ? Number(m[6]) : 0;
+    return makeResult(Number(m[1]), Number(m[2]), Number(m[3]), hh, mm, ss, hasTime);
+  }
+
+  // MM/DD/YYYY or DD/MM/YYYY with optional time
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
+  if (m) {
+    const a = Number(m[1]), b = Number(m[2]), yr = Number(m[3]);
     const day = a > 12 ? a : (b > 12 ? b : b);
     const mon = a > 12 ? b : (b > 12 ? a : a);
-    return `${yr}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const hasTime = m[4] !== undefined;
+    const hh = hasTime ? applyAmPm(Number(m[4]), m[7]) : 0;
+    const mm = hasTime ? Number(m[5]) : 0;
+    const ss = hasTime && m[6] !== undefined ? Number(m[6]) : 0;
+    return makeResult(yr, mon, day, hh, mm, ss, hasTime);
   }
+
   const d = new Date(s);
   if (!isNaN(d)) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const hasTime = /\d{1,2}:\d{2}/.test(s);
+    return makeResult(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds(), hasTime);
   }
-  return '';
+  return empty;
+}
+
+function normalizeDateValue(v) {
+  return parseDateTimeValue(v).date;
 }
 
 function normalizeRow(raw) {
@@ -798,9 +1251,15 @@ function normalizeRow(raw) {
     }
     return null;
   };
+  const sentInfo = parseDateTimeValue(pick('JobSentTime', 'Job Sent Time', 'SentTime', 'CreatedDate'));
+  const assignedInfo = parseDateTimeValue(pick('AssignedTime', 'Assigned Time'));
+  const compInfo = parseDateTimeValue(pick('CompletingDateTime', 'Completing Date Time', 'CompletionDate', 'CompletedDate'));
+  const rejInfo = parseDateTimeValue(pick('RejectedDateTime', 'Rejected Date Time', 'RejectedDate', 'RejectDate'));
+
   return {
     JobID: clean(pick('JobID', 'Job ID', 'JobNo', 'ID')),
-    JobSentTime: normalizeDateValue(pick('JobSentTime', 'Job Sent Time', 'SentTime', 'CreatedDate')),
+    JobSentTime: sentInfo.date,
+    JobSentInfo: sentInfo,
     JobStatus: clean(pick('JobStatus', 'Job Status', 'Status')).toUpperCase(),
     Customer: clean(pick('Customer', 'CustomerName', 'Buyer', 'Client')) || 'Unspecified Customer',
     Season: clean(pick('Season')),
@@ -808,12 +1267,13 @@ function normalizeRow(raw) {
     JobCategory: clean(pick('JobCategory', 'Job Category', 'Category')),
     COEAssignee: clean(pick('COEAssignee', 'COE Assignee')),
     AssignedTo: clean(pick('AssignedTo', 'Assigned To')),
-    AssignedTime: normalizeDateValue(pick('AssignedTime', 'Assigned Time')),
+    AssignedTime: assignedInfo.date,
     CompletedBy: clean(pick('CompletedBy', 'Completed By')),
-    CompletingDateTime: normalizeDateValue(pick('CompletingDateTime', 'Completing Date Time', 'CompletionDate', 'CompletedDate')),
+    CompletingDateTime: compInfo.date,
+    CompInfo: compInfo,
     ReasonForReject: clean(pick('ReasonForReject', 'Reason For Reject', 'RejectReason', 'RejectionReason')),
     RejectedBy: clean(pick('RejectedBy', 'Rejected By')),
-    RejectedDateTime: normalizeDateValue(pick('RejectedDateTime', 'Rejected Date Time', 'RejectedDate', 'RejectDate')),
+    RejectedDateTime: rejInfo.date,
     LatestRemark: clean(pick('LatestRemark', 'Latest Remark', 'Remark', 'Remarks')),
     ReasonForHold: clean(pick('ReasonForHold', 'Reason For Hold'))
   };
@@ -821,6 +1281,9 @@ function normalizeRow(raw) {
 
 function isCompleted(j) { return j.JobStatus === 'COMPLETED'; }
 function isRejected(j) { return j.JobStatus === 'REJECTED'; }
+function isCanceled(j) { return j.JobStatus === 'CANCELED' || j.JobStatus === 'CANCELLED'; }
+function isPendingJob(j) { return !isCompleted(j) && !isRejected(j) && !isCanceled(j); }
+function pendingAssigneeOf(j) { return clean(j.AssignedTo) || clean(j.CompletedBy) || 'Unassigned'; }
 
 function completionDateOf(j) {
   return j.CompletingDateTime || '';
@@ -848,10 +1311,23 @@ function unique(vals) {
 }
 
 function destroyCharts() {
-  [trendChart, statusChart, empDailyChart, rejectedChart].forEach(c => {
+  [trendChart, statusChart, empDailyChart, rejectedChart, timingChart, lateJobsChart, pendingChart].forEach(c => {
     if (c) c.destroy();
   });
-  trendChart = statusChart = empDailyChart = rejectedChart = null;
+  trendChart = statusChart = empDailyChart = rejectedChart = timingChart = lateJobsChart = pendingChart = null;
+}
+
+function setSlaOpenState(open) {
+  slaSectionOpen = open;
+  $('slaSectionBody').classList.toggle('hidden', !open);
+  $('toggleSlaBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  $('toggleSlaBtn').textContent = open
+    ? 'Hide Working Time & SLA Details'
+    : 'Show Working Time & SLA Details';
+  if (!open) {
+    if (timingChart) { timingChart.destroy(); timingChart = null; }
+    if (lateJobsChart) { lateJobsChart.destroy(); lateJobsChart = null; }
+  }
 }
 
 function setAppLoadedState(loaded) {
@@ -903,6 +1379,7 @@ function populateFilters() {
   $('dateFrom').value = '';
   $('dateTo').value = '';
   syncDateBounds();
+  populatePendingJobTypeDropdown();
 }
 
 function syncDateBounds() {
@@ -1072,7 +1549,652 @@ function render() {
   renderEmployeeDaily(completed);
   renderEmployeeSummaryAndPeriod(completed);
   renderCustomerRejected(data, rejected);
+  populatePendingJobTypeDropdown();
+  renderPendingSection();
+  if (slaSectionOpen) {
+    renderSlaSection(completed);
+  }
   renderRecordsTable(data);
+}
+
+function parseTimeInputMinutes(val, fallbackMins) {
+  if (!val || !val.includes(':')) return fallbackMins;
+  const [hh, mm] = val.split(':').map(Number);
+  if (isNaN(hh) || isNaN(mm)) return fallbackMins;
+  return hh * 60 + mm;
+}
+
+function getSlaConfig() {
+  const officeStartMin = parseTimeInputMinutes($('cfgOfficeStart').value, 8 * 60);
+  const officeEndMin = parseTimeInputMinutes($('cfgOfficeEnd').value, 18 * 60);
+  const safeEndMin = officeEndMin > officeStartMin ? officeEndMin : officeStartMin + 60;
+  return {
+    officeStartMin,
+    officeEndMin: safeEndMin,
+    includeSat: $('cfgWorkDays').value === 'mon-sat',
+    slaCostSheet: Math.max(1, Number($('cfgSlaCostSheet').value) || 48),
+    slaOther: Math.max(1, Number($('cfgSlaOther').value) || 24)
+  };
+}
+
+function isCostSheetCreationCategory(cat) {
+  const norm = clean(cat).toUpperCase().replace(/[_\s]+/g, ' ').trim();
+  return norm.includes('COST SHEET CREATION');
+}
+
+function calcOfficeWorkingHours(sentTs, compTs, officeStartMin, officeEndMin, includeSat) {
+  if (sentTs === null || compTs === null) return null;
+  if (compTs <= sentTs) return 0;
+
+  const sDate = new Date(sentTs);
+  const cDate = new Date(compTs);
+  const cur = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate());
+  const endDay = new Date(cDate.getFullYear(), cDate.getMonth(), cDate.getDate());
+
+  const startH = Math.floor(officeStartMin / 60), startM = officeStartMin % 60;
+  const endH = Math.floor(officeEndMin / 60), endM = officeEndMin % 60;
+
+  let totalMs = 0;
+  let guard = 0;
+  while (cur <= endDay && guard < 3650) {
+    guard++;
+    const dow = cur.getDay();
+    const isWorkDay = dow !== 0 && (includeSat || dow !== 6);
+    if (isWorkDay) {
+      const winStart = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), startH, startM, 0).getTime();
+      const winEnd = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), endH, endM, 0).getTime();
+      const s = Math.max(sentTs, winStart);
+      const e = Math.min(compTs, winEnd);
+      if (e > s) totalMs += (e - s);
+    }
+    cur.setDate(cur.getDate() + 1);
+  }
+  return totalMs / 3600000;
+}
+
+function analyzeCompletedJobs(completed, cfg) {
+  const endH = Math.floor(cfg.officeEndMin / 60);
+  const endM = cfg.officeEndMin % 60;
+
+  return completed.map(j => {
+    const ci = j.CompInfo || { date: j.CompletingDateTime, time: '', ts: null, hasTime: false, minutesOfDay: null, display: j.CompletingDateTime };
+    const si = j.JobSentInfo || { date: j.JobSentTime, time: '', ts: null, hasTime: false, minutesOfDay: null, display: j.JobSentTime };
+
+    // 1. Same-date completion timing (Working Time vs After 6:00 PM vs Off-Hours / No Time)
+    let timingStatus = 'NO_TIME';
+    let timingLabel = 'Time Not Recorded';
+    if (ci.date && ci.hasTime) {
+      const [cy, cm, cd] = ci.date.split('-').map(Number);
+      const dow = new Date(cy, cm - 1, cd).getDay();
+      const isWorkDay = dow !== 0 && (cfg.includeSat || dow !== 6);
+      if (ci.minutesOfDay >= cfg.officeEndMin) {
+        timingStatus = 'AFTER_6PM';
+        timingLabel = 'After 6:00 PM';
+      } else if (isWorkDay && ci.minutesOfDay >= cfg.officeStartMin) {
+        timingStatus = 'WORKING_TIME';
+        timingLabel = 'Working Time';
+      } else {
+        timingStatus = 'OFF_HOURS';
+        timingLabel = isWorkDay ? 'Before Office Start' : 'Weekend';
+      }
+    }
+
+    // 2. SLA Working Hours (JobSentTime -> CompletingDateTime)
+    const slaLimit = isCostSheetCreationCategory(j.JobCategory) ? cfg.slaCostSheet : cfg.slaOther;
+    let compTsForSla = ci.ts;
+    let estimatedSla = false;
+    if (ci.date && !ci.hasTime) {
+      const [cy, cm, cd] = ci.date.split('-').map(Number);
+      compTsForSla = new Date(cy, cm - 1, cd, endH, endM, 0).getTime();
+      estimatedSla = true;
+    }
+    const workingHrs = (si.ts !== null && compTsForSla !== null)
+      ? calcOfficeWorkingHours(si.ts, compTsForSla, cfg.officeStartMin, cfg.officeEndMin, cfg.includeSat)
+      : null;
+
+    let slaStatus = 'UNKNOWN';
+    let overdueHrs = 0;
+    if (workingHrs !== null) {
+      if (workingHrs > slaLimit) {
+        slaStatus = 'LATE';
+        overdueHrs = workingHrs - slaLimit;
+      } else {
+        slaStatus = 'ON_TIME';
+      }
+    }
+
+    return {
+      job: j,
+      emp: employeeOfCompleted(j),
+      compDate: ci.date,
+      compTime: ci.time,
+      compDisplay: ci.display || ci.date,
+      sentDisplay: si.display || si.date || '—',
+      hasCompTime: ci.hasTime,
+      timingStatus,
+      timingLabel,
+      slaLimit,
+      workingHrs,
+      slaStatus,
+      overdueHrs,
+      estimatedSla
+    };
+  });
+}
+
+function renderSlaSection(completed) {
+  const cfg = getSlaConfig();
+  const analyzed = analyzeCompletedJobs(completed, cfg);
+
+  const workingCount = analyzed.filter(a => a.timingStatus === 'WORKING_TIME').length;
+  const after6Items = analyzed.filter(a => a.timingStatus === 'AFTER_6PM');
+  const noTimeCount = analyzed.filter(a => a.timingStatus === 'NO_TIME').length;
+  const onTimeCount = analyzed.filter(a => a.slaStatus === 'ON_TIME').length;
+  const lateItems = analyzed.filter(a => a.slaStatus === 'LATE')
+    .sort((a, b) => b.overdueHrs - a.overdueHrs);
+  const totalSlaEvaluated = onTimeCount + lateItems.length;
+
+  const pct = (n, d) => d ? `${((n / d) * 100).toFixed(1)}%` : '0.0%';
+
+  $('kpiWorkingTime').textContent = workingCount.toLocaleString();
+  $('kpiWorkingTimeNote').textContent = `${pct(workingCount, analyzed.length)} of completed jobs`;
+  $('kpiAfter6Pm').textContent = after6Items.length.toLocaleString();
+  $('kpiAfter6PmNote').textContent = `${pct(after6Items.length, analyzed.length)} of completed jobs`;
+  $('kpiSlaOnTime').textContent = onTimeCount.toLocaleString();
+  $('kpiSlaOnTimeNote').textContent = `${pct(onTimeCount, totalSlaEvaluated)} within SLA`;
+  $('kpiSlaLate').textContent = lateItems.length.toLocaleString();
+  $('kpiSlaLateNote').textContent = `${pct(lateItems.length, totalSlaEvaluated)} breached SLA`;
+
+  const noteEl = $('slaTimeMissingNote');
+  if (noTimeCount > 0) {
+    noteEl.textContent = `Note: ${noTimeCount.toLocaleString()} of ${analyzed.length.toLocaleString()} completed job(s) have date-only CompletingDateTime (no HH:MM timestamp), so exact before/after 6:00 PM timing could not be determined for those rows and SLA uses office end-of-day as an estimate.`;
+    noteEl.classList.remove('hidden');
+  } else {
+    noteEl.classList.add('hidden');
+  }
+
+  // --- 1. Timing Chart (Working Time vs After 6 PM) ---
+  const groupKeys = unique(analyzed.map(a => timingChartMode === 'date' ? a.compDate : a.emp));
+  if (timingChartMode === 'employee') {
+    groupKeys.sort((a, b) => {
+      const ca = analyzed.filter(x => x.emp === a).length;
+      const cb = analyzed.filter(x => x.emp === b).length;
+      return cb - ca;
+    });
+  }
+
+  const bucketTiming = (key, status) => analyzed.filter(a =>
+    (timingChartMode === 'date' ? a.compDate : a.emp) === key && a.timingStatus === status
+  ).length;
+
+  if (timingChart) timingChart.destroy();
+  timingChart = new Chart($('timingChart'), {
+    type: 'bar',
+    data: {
+      labels: groupKeys,
+      datasets: [
+        {
+          label: 'Working Time',
+          data: groupKeys.map(k => bucketTiming(k, 'WORKING_TIME')),
+          backgroundColor: '#0f9d8a',
+          borderRadius: 3
+        },
+        {
+          label: 'After 6:00 PM',
+          data: groupKeys.map(k => bucketTiming(k, 'AFTER_6PM')),
+          backgroundColor: '#e58b28',
+          borderRadius: 3
+        },
+        {
+          label: 'Off-Hours / No Time',
+          data: groupKeys.map(k => bucketTiming(k, 'OFF_HOURS') + bucketTiming(k, 'NO_TIME')),
+          backgroundColor: '#94a3b8',
+          borderRadius: 3
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  // --- 2. Date-wise Working Time vs After 6 PM Table ---
+  const dates = unique(analyzed.map(a => a.compDate));
+  $('timingSectionNote').textContent = `${workingCount} working time · ${after6Items.length} after 6:00 PM across ${dates.length} day${dates.length === 1 ? '' : 's'}`;
+
+  $('timingDateRows').innerHTML = dates.slice().reverse().map(d => {
+    const dayItems = analyzed.filter(a => a.compDate === d);
+    const wt = dayItems.filter(a => a.timingStatus === 'WORKING_TIME').length;
+    const a6 = dayItems.filter(a => a.timingStatus === 'AFTER_6PM');
+    const other = dayItems.length - wt - a6.length;
+    const share = dayItems.length ? ((a6.length / dayItems.length) * 100).toFixed(1) : '0.0';
+    const empsA6 = unique(a6.map(x => x.emp)).join(', ');
+    return `<tr>
+      <td>${esc(d)}</td>
+      <td class="num"><b>${dayItems.length}</b></td>
+      <td class="num"><span class="pill working">${wt}</span></td>
+      <td class="num"><span class="pill after6">${a6.length}</span></td>
+      <td class="num">${other}</td>
+      <td class="num">${share}%</td>
+      <td class="wrap-cell" title="${esc(empsA6)}">${esc(empsA6) || '<span class="small">&mdash;</span>'}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">No completed jobs in this filter</td></tr>';
+
+  $('timingDateFoot').innerHTML = analyzed.length ? `<tr>
+    <td>Total (${dates.length} days)</td>
+    <td class="num">${analyzed.length}</td>
+    <td class="num">${workingCount}</td>
+    <td class="num">${after6Items.length}</td>
+    <td class="num">${analyzed.length - workingCount - after6Items.length}</td>
+    <td class="num">${pct(after6Items.length, analyzed.length)}</td>
+    <td></td>
+  </tr>` : '';
+
+  // --- 3. All Jobs Completed After 6:00 PM Table ---
+  const sortedAfter6 = after6Items.slice().sort((a, b) => b.compDisplay.localeCompare(a.compDisplay));
+  $('after6CountNote').textContent = `${sortedAfter6.length.toLocaleString()} job${sortedAfter6.length === 1 ? '' : 's'} completed at or after 6:00 PM`;
+  $('after6Rows').innerHTML = sortedAfter6.map(a => {
+    const slaBadge = a.slaStatus === 'LATE'
+      ? `<span class="pill late">Late (+${a.overdueHrs.toFixed(1)}h)</span>`
+      : (a.slaStatus === 'ON_TIME' ? '<span class="pill ontime">On-Time</span>' : '<span class="pill other">Unknown</span>');
+    return `<tr>
+      <td><b>${esc(a.job.JobID)}</b></td>
+      <td>${esc(a.compDate)}</td>
+      <td><span class="pill after6">${esc(a.compTime)}</span></td>
+      <td>${esc(a.emp)}</td>
+      <td>${esc(a.job.Customer)}</td>
+      <td>${esc(a.job.JobCategory)}</td>
+      <td>${esc(a.sentDisplay)}</td>
+      <td class="num">${a.workingHrs !== null ? a.workingHrs.toFixed(1) + 'h' : '&mdash;'}</td>
+      <td>${slaBadge}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9" class="empty">No jobs completed after 6:00 PM in this filter</td></tr>';
+
+  // --- 4. Late Jobs Chart (JobSentTime -> CompletingDateTime) ---
+  $('lateSectionNote').textContent = `${lateItems.length.toLocaleString()} late job${lateItems.length === 1 ? '' : 's'} out of ${totalSlaEvaluated.toLocaleString()} evaluated`;
+
+  const lateKeyOf = a => {
+    if (lateChartMode === 'category') return a.job.JobCategory || 'Unspecified';
+    if (lateChartMode === 'date') return a.compDate;
+    return a.emp;
+  };
+  const lateKeys = unique(analyzed.map(lateKeyOf));
+  if (lateChartMode !== 'date') {
+    lateKeys.sort((a, b) => {
+      const la = analyzed.filter(x => lateKeyOf(x) === a && x.slaStatus === 'LATE').length;
+      const lb = analyzed.filter(x => lateKeyOf(x) === b && x.slaStatus === 'LATE').length;
+      if (lb !== la) return lb - la;
+      return analyzed.filter(x => lateKeyOf(x) === b).length - analyzed.filter(x => lateKeyOf(x) === a).length;
+    });
+  }
+
+  if (lateJobsChart) lateJobsChart.destroy();
+  lateJobsChart = new Chart($('lateJobsChart'), {
+    type: 'bar',
+    data: {
+      labels: lateKeys,
+      datasets: [
+        {
+          label: 'On-Time (Within SLA)',
+          data: lateKeys.map(k => analyzed.filter(a => lateKeyOf(a) === k && a.slaStatus === 'ON_TIME').length),
+          backgroundColor: '#315efb',
+          borderRadius: 3
+        },
+        {
+          label: 'Late (Exceeded SLA)',
+          data: lateKeys.map(k => analyzed.filter(a => lateKeyOf(a) === k && a.slaStatus === 'LATE').length),
+          backgroundColor: '#dc3545',
+          borderRadius: 3
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  // --- 5. Late Jobs Summary by Category Table ---
+  const cats = unique(analyzed.map(a => a.job.JobCategory || 'Unspecified')).sort((a, b) => {
+    const la = analyzed.filter(x => (x.job.JobCategory || 'Unspecified') === a && x.slaStatus === 'LATE').length;
+    const lb = analyzed.filter(x => (x.job.JobCategory || 'Unspecified') === b && x.slaStatus === 'LATE').length;
+    return lb - la;
+  });
+
+  $('lateCatRows').innerHTML = cats.map(c => {
+    const items = analyzed.filter(a => (a.job.JobCategory || 'Unspecified') === c);
+    const limit = isCostSheetCreationCategory(c) ? cfg.slaCostSheet : cfg.slaOther;
+    const onT = items.filter(a => a.slaStatus === 'ON_TIME').length;
+    const lateC = items.filter(a => a.slaStatus === 'LATE').length;
+    const hrsList = items.map(a => a.workingHrs).filter(h => h !== null);
+    const avgH = hrsList.length ? (hrsList.reduce((s, h) => s + h, 0) / hrsList.length).toFixed(1) : '—';
+    return `<tr>
+      <td><b>${esc(c)}</b></td>
+      <td class="num">${limit}h</td>
+      <td class="num">${items.length}</td>
+      <td class="num"><span class="pill ontime">${onT}</span></td>
+      <td class="num"><span class="pill late">${lateC}</span></td>
+      <td class="num">${pct(lateC, onT + lateC)}</td>
+      <td class="num">${avgH}${avgH !== '—' ? 'h' : ''}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">No completed jobs in this filter</td></tr>';
+
+  $('lateCatFoot').innerHTML = analyzed.length ? `<tr>
+    <td>Total (${cats.length} categories)</td>
+    <td class="num">48h / 24h</td>
+    <td class="num">${analyzed.length}</td>
+    <td class="num">${onTimeCount}</td>
+    <td class="num">${lateItems.length}</td>
+    <td class="num">${pct(lateItems.length, totalSlaEvaluated)}</td>
+    <td class="num"></td>
+  </tr>` : '';
+
+  // --- 6. Detailed Late Jobs Table ---
+  $('lateListCountNote').textContent = `${lateItems.length.toLocaleString()} late job${lateItems.length === 1 ? '' : 's'} sorted by overdue working hours`;
+  $('lateJobsRows').innerHTML = lateItems.map(a => {
+    const tClass = a.timingStatus === 'AFTER_6PM' ? 'after6' : (a.timingStatus === 'WORKING_TIME' ? 'working' : 'other');
+    return `<tr>
+      <td><b>${esc(a.job.JobID)}</b></td>
+      <td>${esc(a.job.JobCategory)}</td>
+      <td>${esc(a.job.Customer)}</td>
+      <td>${esc(a.emp)}</td>
+      <td>${esc(a.sentDisplay)}</td>
+      <td>${esc(a.compDisplay)}${a.estimatedSla ? ' <span class="small">(no time)</span>' : ''}</td>
+      <td class="num"><b>${a.workingHrs.toFixed(1)}h</b></td>
+      <td class="num">${a.slaLimit}h</td>
+      <td class="num"><span class="pill late">+${a.overdueHrs.toFixed(1)}h</span></td>
+      <td><span class="pill ${tClass}">${esc(a.timingLabel)}</span></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="10" class="empty">No late jobs found for this filter</td></tr>';
+}
+
+function getPendingScopeJobs() {
+  const scope = $('pendingScope') ? $('pendingScope').value : 'all';
+  const base = scope === 'filtered' ? getFilteredJobs() : jobs;
+  return base.filter(isPendingJob);
+}
+
+function populatePendingJobTypeDropdown() {
+  const sel = $('pendingJobType');
+  if (!sel) return;
+  const prev = sel.value || 'all';
+  const types = unique(getPendingScopeJobs().map(j => j.JobCategory || 'Unspecified'));
+  sel.innerHTML = '<option value="all">All Job Types</option>' +
+    types.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  sel.value = types.includes(prev) ? prev : 'all';
+}
+
+function buildPendingMatrixData() {
+  const scopePending = getPendingScopeJobs();
+  const jobType = $('pendingJobType').value;
+  const pending = jobType === 'all'
+    ? scopePending
+    : scopePending.filter(j => (j.JobCategory || 'Unspecified') === jobType);
+
+  const dateSet = new Set();
+  const memberSet = new Set();
+  const matrix = {}; // sentDate -> { member -> count }
+  const rowTotals = {};
+  const colTotals = {};
+  const statusCounts = {};
+
+  pending.forEach(j => {
+    const d = j.JobSentTime || 'No Sent Date';
+    const m = pendingAssigneeOf(j);
+    const st = j.JobStatus || 'PENDING';
+    dateSet.add(d);
+    memberSet.add(m);
+    if (!matrix[d]) matrix[d] = {};
+    matrix[d][m] = (matrix[d][m] || 0) + 1;
+    rowTotals[d] = (rowTotals[d] || 0) + 1;
+    colTotals[m] = (colTotals[m] || 0) + 1;
+    statusCounts[st] = (statusCounts[st] || 0) + 1;
+  });
+
+  const dates = [...dateSet].sort((a, b) => {
+    if (a === 'No Sent Date') return 1;
+    if (b === 'No Sent Date') return -1;
+    return a.localeCompare(b);
+  });
+  const members = [...memberSet].sort((a, b) => {
+    if (a === 'Unassigned') return 1;
+    if (b === 'Unassigned') return -1;
+    return a.localeCompare(b);
+  });
+
+  return {
+    scopePending,
+    pending,
+    jobType,
+    dates,
+    members,
+    matrix,
+    rowTotals,
+    colTotals,
+    grandTotal: pending.length,
+    statusCounts
+  };
+}
+
+function renderPendingSection() {
+  if (!jobs.length) return;
+  const info = buildPendingMatrixData();
+  const { pending, dates, members, matrix, rowTotals, colTotals, grandTotal, statusCounts, jobType } = info;
+
+  const typeCount = new Set(pending.map(j => j.JobCategory || 'Unspecified')).size;
+  $('kpiPendingTotal').textContent = grandTotal.toLocaleString();
+  const stSummary = Object.entries(statusCounts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${k}: ${v}`)
+    .join(' · ');
+  $('kpiPendingStatuses').textContent = stSummary || 'No open statuses';
+  $('kpiPendingDates').textContent = dates.length.toLocaleString();
+  $('kpiPendingMembers').textContent = members.length.toLocaleString();
+  $('kpiPendingTypes').textContent = typeCount.toLocaleString();
+
+  $('pendingScopeInfo').textContent = `${grandTotal.toLocaleString()} job${grandTotal === 1 ? '' : 's'} ready for Excel export`;
+  $('pendingChartNote').textContent = jobType === 'all' ? 'All pending job types' : `Job Type: ${jobType}`;
+
+  // Pending Chart (Team Members x Job Sent Dates)
+  if (pendingChart) pendingChart.destroy();
+  pendingChart = new Chart($('pendingChart'), {
+    type: 'bar',
+    data: {
+      labels: members,
+      datasets: dates.map((d, idx) => ({
+        label: d,
+        data: members.map(mem => (matrix[d] && matrix[d][mem]) || 0),
+        backgroundColor: PALETTE[idx % PALETTE.length],
+        borderRadius: 3
+      }))
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: dates.length <= 20,
+          position: 'bottom',
+          labels: { boxWidth: 11, font: { size: 11 } }
+        },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+      }
+    }
+  });
+
+  // Pending Summary Matrix Table (Team Members rows x Job Sent Date columns + Total + SMF + Tracker)
+  const thead = $('pendingMatrixHead');
+  const tbody = $('pendingMatrixBody');
+  const tfoot = $('pendingMatrixFoot');
+
+  if (!pending.length) {
+    thead.innerHTML = '<tr><th>Team Member</th><th>Total</th><th>SMF</th><th>Tracker</th></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" class="empty">No pending jobs (all jobs are Completed, Rejected, or Cancelled)</td></tr>';
+    tfoot.innerHTML = '';
+  } else {
+    thead.innerHTML = `<tr>
+      <th class="sticky-col">Team Member</th>
+      ${dates.map(d => `<th class="center">${esc(d)}</th>`).join('')}
+      <th class="num">Total</th>
+      <th class="center">SMF</th>
+      <th class="center">Tracker</th>
+    </tr>`;
+
+    tbody.innerHTML = members.map(m => `<tr>
+      <td class="sticky-col"><b>${esc(m)}</b></td>
+      ${dates.map(d => {
+        const val = (matrix[d] && matrix[d][m]) || 0;
+        const style = val ? 'background:rgba(229,139,40,0.14);color:#8a4f06;font-weight:700;' : '';
+        return `<td class="center" style="${style}">${val ? val : ''}</td>`;
+      }).join('')}
+      <td class="num"><b>${colTotals[m] || ''}</b></td>
+      <td class="center"></td>
+      <td class="center"></td>
+    </tr>`).join('');
+
+    tfoot.innerHTML = `<tr>
+      <td class="sticky-col">Total</td>
+      ${dates.map(d => `<td class="center">${rowTotals[d] || ''}</td>`).join('')}
+      <td class="num">${grandTotal || ''}</td>
+      <td class="center"></td>
+      <td class="center"></td>
+    </tr>`;
+  }
+
+  // Pending Job Records Detail Table
+  const sortedPending = pending.slice().sort((a, b) =>
+    (a.JobSentTime || '9999-99-99').localeCompare(b.JobSentTime || '9999-99-99')
+  );
+  $('pendingDetailCount').textContent = `Showing ${Math.min(sortedPending.length, 500).toLocaleString()} of ${sortedPending.length.toLocaleString()} pending jobs`;
+  $('pendingDetailRows').innerHTML = sortedPending.slice(0, 500).map(j => `<tr>
+    <td><b>${esc(j.JobID)}</b></td>
+    <td>${esc(j.JobSentTime || 'No Sent Date')}</td>
+    <td><span class="pill other">${esc(j.JobStatus || 'PENDING')}</span></td>
+    <td>${esc(j.JobCategory)}</td>
+    <td>${esc(j.Customer)}</td>
+    <td>${esc(j.StyleCode)}</td>
+    <td>${esc(pendingAssigneeOf(j))}</td>
+    <td class="wrap-cell">${esc(j.ReasonForHold) || '<span class="small">&mdash;</span>'}</td>
+    <td class="wrap-cell" title="${esc(j.LatestRemark)}">${esc(j.LatestRemark).slice(0, 100)}</td>
+  </tr>`).join('') || '<tr><td colspan="9" class="empty">No pending jobs to display</td></tr>';
+}
+
+function downloadPendingExcel() {
+  if (!jobs.length) return;
+  const info = buildPendingMatrixData();
+  const { pending, jobType, dates, members, matrix, rowTotals, colTotals, grandTotal } = info;
+  if (!pending.length) {
+    alert('No pending jobs found for the selected Job Type / scope.');
+    return;
+  }
+
+  const wb = XLSX.utils.book_new();
+  const headers = ['Team Member', ...dates, 'Total', 'SMF', 'Tracker'];
+  const totalCols = headers.length;
+  const jobTypeLabel = jobType === 'all' ? 'All Job Types' : jobType;
+  const scopeLabel = $('pendingScope').value === 'filtered' ? 'Matched Top Filters' : 'All Pending Jobs in File';
+
+  // Sheet 1: Pending Summary Matrix (Team Members as rows x Job Sent Date as columns) + "SAP JOBS" heading below
+  const aoa = [
+    ['Pending Jobs To Be Completed - Summary'],
+    ['Job Type', jobTypeLabel, 'Scope', scopeLabel, 'Total Pending Jobs', grandTotal],
+    [],
+    headers,
+    ...members.map(m => [
+      m,
+      ...dates.map(d => {
+        const val = (matrix[d] && matrix[d][m]) || 0;
+        return val > 0 ? val : null;
+      }),
+      colTotals[m] > 0 ? colTotals[m] : null,
+      null,
+      null
+    ]),
+    [
+      'Total',
+      ...dates.map(d => (rowTotals[d] > 0 ? rowTotals[d] : null)),
+      grandTotal > 0 ? grandTotal : null,
+      null,
+      null
+    ],
+    [],
+    ['SAP JOBS']
+  ];
+
+  const wsSummary = XLSX.utils.aoa_to_sheet(aoa);
+  const sapRowIdx = aoa.length - 1;
+  wsSummary['!merges'] = [
+    { s: { r: 0, c: 0 }, e: { r: 0, c: Math.max(2, totalCols - 1) } },
+    { s: { r: sapRowIdx, c: 0 }, e: { r: sapRowIdx, c: Math.max(2, totalCols - 1) } }
+  ];
+  const memberColWch = Math.max(24, ...members.map(m => m.length + 3));
+  wsSummary['!cols'] = headers.map((h, i) => ({
+    wch: i === 0 ? memberColWch : Math.max(13, h.length + 3)
+  }));
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'Pending Summary');
+
+  // Sheet 2: Detailed Pending Jobs List with AutoFilter
+  const detailHeaders = [
+    'Job ID', 'Job Sent Date', 'Job Sent Time', 'Job Status', 'Job Type',
+    'Customer', 'Season', 'Style Code', 'Team Member (Assigned To)',
+    'Reason For Hold', 'Latest Remark', 'SMF', 'Tracker'
+  ];
+  const sortedPending = pending.slice().sort((a, b) =>
+    (a.JobSentTime || '9999-99-99').localeCompare(b.JobSentTime || '9999-99-99')
+  );
+  const detailAoa = [
+    detailHeaders,
+    ...sortedPending.map(j => [
+      j.JobID,
+      j.JobSentTime || '',
+      (j.JobSentInfo && j.JobSentInfo.display) || j.JobSentTime || '',
+      j.JobStatus || 'PENDING',
+      j.JobCategory || '',
+      j.Customer || '',
+      j.Season || '',
+      j.StyleCode || '',
+      pendingAssigneeOf(j),
+      j.ReasonForHold || '',
+      j.LatestRemark || '',
+      '',
+      ''
+    ])
+  ];
+  const wsDetail = XLSX.utils.aoa_to_sheet(detailAoa);
+  wsDetail['!cols'] = [
+    { wch: 14 }, { wch: 14 }, { wch: 20 }, { wch: 14 }, { wch: 28 },
+    { wch: 26 }, { wch: 10 }, { wch: 16 }, { wch: 24 },
+    { wch: 24 }, { wch: 36 }, { wch: 12 }, { wch: 12 }
+  ];
+  const lastColLetter = XLSX.utils.encode_col(detailHeaders.length - 1);
+  wsDetail['!autofilter'] = { ref: `A1:${lastColLetter}${detailAoa.length}` };
+  XLSX.utils.book_append_sheet(wb, wsDetail, 'Pending Jobs List');
+
+  const today = new Date();
+  const stamp = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const safeType = jobType === 'all' ? 'All_Job_Types' : jobType.replace(/[^a-zA-Z0-9_-]+/g, '_');
+  XLSX.writeFile(wb, `Pending_Jobs_${safeType}_${stamp}.xlsx`);
 }
 
 function renderTrendAndStatus(data, completed) {
@@ -1587,6 +2709,7 @@ async function handleFile(f) {
     $('search').value = '';
 
     setAppLoadedState(true);
+    setSlaOpenState(false);
     populateFilters();
     render();
   } catch (err) {
@@ -1659,8 +2782,87 @@ $('clearBtn').addEventListener('click', () => {
   selectedDates.clear();
   $('dateFrom').value = '';
   $('dateTo').value = '';
+  setSlaOpenState(false);
   setAppLoadedState(false);
 });
+
+$('toggleSlaBtn').addEventListener('click', () => {
+  setSlaOpenState(!slaSectionOpen);
+  if (slaSectionOpen && jobs.length) {
+    const completed = getFilteredJobs().filter(j => isCompleted(j) && completionDateOf(j));
+    renderSlaSection(completed);
+    $('slaLauncher').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
+
+['cfgOfficeStart', 'cfgOfficeEnd', 'cfgWorkDays', 'cfgSlaCostSheet', 'cfgSlaOther'].forEach(id => {
+  $(id).addEventListener('change', () => {
+    if (slaSectionOpen && jobs.length) {
+      const completed = getFilteredJobs().filter(j => isCompleted(j) && completionDateOf(j));
+      renderSlaSection(completed);
+    }
+  });
+});
+
+document.querySelectorAll('[data-timing-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    timingChartMode = btn.getAttribute('data-timing-mode');
+    document.querySelectorAll('[data-timing-mode]').forEach(b => b.classList.toggle('active', b === btn));
+    if (slaSectionOpen && jobs.length) {
+      renderSlaSection(getFilteredJobs().filter(j => isCompleted(j) && completionDateOf(j)));
+    }
+  });
+});
+
+document.querySelectorAll('[data-late-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    lateChartMode = btn.getAttribute('data-late-mode');
+    document.querySelectorAll('[data-late-mode]').forEach(b => b.classList.toggle('active', b === btn));
+    if (slaSectionOpen && jobs.length) {
+      renderSlaSection(getFilteredJobs().filter(j => isCompleted(j) && completionDateOf(j)));
+    }
+  });
+});
+
+$('exportSlaBtn').addEventListener('click', () => {
+  if (!jobs.length) return;
+  const completed = getFilteredJobs().filter(j => isCompleted(j) && completionDateOf(j));
+  const analyzed = analyzeCompletedJobs(completed, getSlaConfig());
+  const headers = [
+    'JobID', 'JobCategory', 'Customer', 'Employee',
+    'JobSentTime', 'CompletionTime', 'CompletionTiming',
+    'OfficeWorkingHours', 'SLALimitHours', 'SLAStatus', 'OverdueHours'
+  ];
+  const csv = [
+    headers.join(','),
+    ...analyzed.map(a => [
+      a.job.JobID,
+      a.job.JobCategory,
+      a.job.Customer,
+      a.emp,
+      a.sentDisplay,
+      a.compDisplay,
+      a.timingLabel,
+      a.workingHrs !== null ? a.workingHrs.toFixed(2) : '',
+      a.slaLimit,
+      a.slaStatus,
+      a.overdueHrs ? a.overdueHrs.toFixed(2) : '0.00'
+    ].map(v => '"' + clean(v).replace(/"/g, '""') + '"').join(','))
+  ].join('\n');
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.href = url;
+  a.download = 'job-working-time-sla.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+$('pendingJobType').addEventListener('change', renderPendingSection);
+$('pendingScope').addEventListener('change', () => {
+  populatePendingJobTypeDropdown();
+  renderPendingSection();
+});
+$('downloadPendingExcelBtn').addEventListener('click', downloadPendingExcel);
 
 $('exportBtn').addEventListener('click', () => {
   if (!jobs.length) return;
